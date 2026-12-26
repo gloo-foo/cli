@@ -35,7 +35,7 @@ type Operand string
 // File returns the file that operand names. The operand "-" is the standard input.
 func (inv Invocation[S]) File(operand Operand) Source {
 	if operand == stdinOperand {
-		return Lines(inv.Stdin)
+		return inv.Stdin
 	}
 	return gloo.ByteFileSource(inv.Fs, []gloo.File{gloo.File(operand)})
 }

@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"io"
 	"slices"
 
 	gloo "github.com/gloo-foo/framework"
@@ -47,6 +46,9 @@ type Program[S any] struct {
 	Name     Name
 	Summary  Summary
 	Synopsis Synopsis
+	// Number is the flag that an argument such as -5 sets, as "head -5" does. It is
+	// empty if there is none.
+	Number   Long
 	Flags    []Flag[S]
 	Operands Operands
 	Outcome  Outcome
@@ -58,8 +60,11 @@ type Program[S any] struct {
 
 // Invocation is one call of a program.
 type Invocation[S any] struct {
-	Stdin    io.Reader
-	Fs       afero.Fs
+	// Stdin is the lines of the standard input. The first reader gets them.
+	Stdin Source
+	Fs    afero.Fs
+	// Exec is nil if the program must start a process.
+	Exec     Exec
 	Options  []gloo.Option[S]
 	Operands []string
 	switches []Long

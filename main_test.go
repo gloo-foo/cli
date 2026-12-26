@@ -402,7 +402,7 @@ func TestConcat_StopsBeforeTheNextSource(t *testing.T) {
 
 func TestInvocation_InputStopsWithTheConsumer(t *testing.T) {
 	before := runtime.NumGoroutine()
-	inv := cli.Invocation[cli.None]{Stdin: endless{}, Fs: files(), Operands: []string{"-", "none"}}
+	inv := cli.Invocation[cli.None]{Stdin: cli.Lines(endless{}), Fs: files(), Operands: []string{"-", "none"}}
 	got, err := gloo.From(t.Context(), inv.Input(), patterns.Take[[]byte](2)).Collect()
 	if err != nil || len(got) != 2 {
 		t.Errorf("got %q, %v", got, err)
@@ -421,7 +421,8 @@ func TestInvocation_InputStopsWithTheContext(t *testing.T) {
 
 func TestThisProcess(t *testing.T) {
 	p := cli.ThisProcess()
-	if p.Stdin == nil || p.Stdout == nil || p.Stderr == nil || p.Fs == nil || p.Exit == nil || len(p.Args) == 0 {
+	if p.Stdin == nil || p.Stdout == nil || p.Stderr == nil || p.Fs == nil || p.Exit == nil || p.Tick == nil ||
+		len(p.Args) == 0 {
 		t.Errorf("got %+v", p)
 	}
 }

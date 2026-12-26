@@ -11,6 +11,8 @@ import (
 type syntax struct {
 	short map[string]flagName
 	long  map[string]bool
+	// number is the flag for an argument such as -5, or empty.
+	number Long
 	// isLast and isOnly are the cases of [Operands].
 	isLast bool
 	isOnly bool
@@ -25,20 +27,21 @@ type flagName struct {
 }
 
 // syntaxOf returns the syntax of the flags.
-func syntaxOf[S any](flags []Flag[S], operands Operands) syntax {
+func syntaxOf[S any](p Program[S]) syntax {
 	s := syntax{
+		number:     p.Number,
 		short:      map[string]flagName{},
 		long:       map[string]bool{"--" + helpFlag: false, "--" + versionFlag: false},
 		isWordOnly: true,
 	}
-	switch operands {
+	switch p.Operands {
 	case OperandsAnywhere:
 	case OperandsLast:
 		s.isLast = true
 	case OperandsOnly:
 		s.isOnly = true
 	}
-	for _, f := range flags {
+	for _, f := range p.Flags {
 		s.long["--"+string(f.long)] = !f.isBool
 		if f.short != "" {
 			s.isWordOnly = false
@@ -65,6 +68,7 @@ func syntaxOf[S any](flags []Flag[S], operands Operands) syntax {
 //   - A8: With OperandsOnly each argument is an operand, except "--help" or
 //     "--version" as the only one.
 //   - A9: A flag that is not known fails with ErrUnknownFlag.
+//   - A10: If the program has a Number flag, "-5" sets it to 5.
 func (s syntax) normal(args []string) ([]string, error) {
 	r := reading{rest: args}
 	if s.isOnly {
@@ -96,6 +100,8 @@ func (s syntax) next(r reading) (reading, error) {
 	switch {
 	case arg == "--":
 		r.isEnded = true
+	case s.isNumber(Operand(arg)):
+		r.flags = append(r.flags, "--"+string(s.number)+"="+arg[1:])
 	case !s.isFlag(Operand(arg)):
 		r.operands = append(r.operands, arg)
 		r.isEnded = s.isLast
@@ -107,6 +113,12 @@ func (s syntax) next(r reading) (reading, error) {
 		r.flags, r.rest = append(r.flags, flags...), rest
 	}
 	return r, nil
+}
+
+// isNumber reports whether arg is a dash and digits that set the Number flag.
+func (s syntax) isNumber(arg Operand) bool {
+	digits, hasDash := strings.CutPrefix(string(arg), "-")
+	return s.number != "" && hasDash && digits != "" && strings.Trim(digits, "0123456789") == ""
 }
 
 // isFlag reports whether arg has the form of a flag.

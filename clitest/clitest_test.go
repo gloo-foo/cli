@@ -17,7 +17,7 @@ func save() cli.Program[cli.None] {
 		Name: "save",
 		Build: func(inv cli.Invocation[cli.None]) (cli.Source, cli.Command, error) {
 			err := afero.WriteFile(inv.Fs, "out", []byte(strings.Join(inv.Operands, " ")), 0o600)
-			return cli.Concat(cli.Lines(inv.Stdin), inv.File("in")), nil, err
+			return cli.Concat(inv.Stdin, inv.File("in")), nil, err
 		},
 	}
 }
