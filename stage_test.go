@@ -63,8 +63,8 @@ func TestStage(t *testing.T) {
 		{name: "one reader", args: []string{"-", "-"}, want: []string{"1", "2"}},
 		{name: "files", args: []string{"b", "-"}, want: []string{"b1", "1", "2"}},
 		{
-			name: "error", args: []string{"none", "b"}, want: []string{"b1"},
-			stderr: "same: open none: file does not exist\n",
+			name: "error", args: []string{"/none", "b"}, want: []string{"b1"},
+			stderr: "same: open /none: file does not exist\n",
 		},
 		{name: "version", args: []string{"--version"}, want: []string{"same version v7"}},
 	} {
@@ -266,9 +266,9 @@ func TestMain_BothErrors(t *testing.T) {
 	var stderr bytes.Buffer
 	out := &signal{seen: make(chan struct{}), err: errors.New("no space")}
 	cli.Main(filter(), "", cli.Process{
-		Stdout: out, Stderr: &stderr, Fs: files(), Exit: func(int) {}, Args: []string{"same", "none", "a"},
+		Stdout: out, Stderr: &stderr, Fs: files(), Exit: func(int) {}, Args: []string{"same", "/none", "a"},
 	})
-	if got := stderr.String(); got != "same: open none: file does not exist\nsame: no space\n" {
+	if got := stderr.String(); got != "same: open /none: file does not exist\nsame: no space\n" {
 		t.Errorf("got %q", got)
 	}
 }
