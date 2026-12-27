@@ -2,6 +2,7 @@ package clitest
 
 import (
 	"os"
+	"os/exec"
 	"strings"
 	"testing"
 
@@ -27,6 +28,25 @@ func TestCheck(t *testing.T) {
 		{Args: []string{"x", "y"}, Stdin: "a\n", Stdout: "a\nb\n", Written: Files{"out": "x y", "in": "b\n"}},
 		{Args: []string{"--nope"}, Stderr: "unknown flag", Status: 1},
 	})
+}
+
+// wrongCase is set in the process where TestCheckFails makes a wrong call.
+const wrongCase = "CLITEST_WRONG_CASE"
+
+// Given a case that differs from the result,
+// when Check runs,
+// then the test fails. It runs in a process of its own, so that this one passes.
+func TestCheckFails(t *testing.T) {
+	if os.Getenv(wrongCase) != "" {
+		Check(t, save(), nil, []Case{{Stdout: "not the output", Stderr: "in", Status: 1}})
+		return
+	}
+	child := exec.Command(os.Args[0], "-test.run=^TestCheckFails$")
+	child.Env = append(os.Environ(), wrongCase+"=1")
+	output, err := child.CombinedOutput()
+	if err == nil || !strings.Contains(string(output), `want "not the output"`) {
+		t.Errorf("got %v with %s, want a failed test that reports the output", err, output)
+	}
 }
 
 func TestProblems(t *testing.T) {

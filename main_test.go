@@ -206,8 +206,13 @@ func TestMain_Help(t *testing.T) {
 	if only := run(show(cli.OperandsOnly), "", "--help"); only != got {
 		t.Errorf("got %+v with OperandsOnly", only)
 	}
-	if got.status != -1 || got.stderr != "" || strings.Contains(got.stdout, "VERSION:") {
+	if got.status != -1 || got.stderr != "" {
 		t.Errorf("got %+v", got)
+	}
+	for _, unwanted := range []string{"VERSION:", "(default"} {
+		if strings.Contains(got.stdout, unwanted) {
+			t.Errorf("%q in %s", unwanted, got.stdout)
+		}
 	}
 	for _, want := range []string{
 		"show - show the arguments", "show [OPTION]... [WORD]...", "--all, -a", "use all", "YUP_SHOW_COLUMN_1", "--help", "--version",
